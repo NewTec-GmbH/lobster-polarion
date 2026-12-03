@@ -364,6 +364,28 @@ range = 1 .. 10
 In this repository the TRLC model lives in `trlc/model/` and the requirement instances in the further `trlc/`
 sub-folders (one per V-model level). See `CLAUDE.md` for the traceability between the levels.
 
+Text attributes (`description`, `verification_criteria`, `note`) are written in **Markdown** (bold short title, lists,
+backticks for code elements), see the rules in `CLAUDE.md`:
+
+```trlc
+SwArchSpec sw_arch_output {
+    description =
+        '''
+        **Output**
+
+        The software writes all LOBSTER items into the output file and signals the result by its **exit code**.
+        '''
+    verification_criteria =
+        '''
+        Check that `lobster-report` accepts the output file.
+        '''
+    satisfies = [
+        SwRequirements.sw_req_output_lobster
+    ]
+    valid_status = AbstractRequirements.VALID_STATUS.valid
+}
+```
+
 Traceability comments in Python code use:
 ```python
 # lobster-trace: SwRequirements.<object_name>
