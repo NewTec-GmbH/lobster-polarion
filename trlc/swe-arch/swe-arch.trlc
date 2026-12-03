@@ -1,0 +1,174 @@
+package SwArchitecture
+import AbstractRequirements
+import SwRequirements
+import Generic
+
+section "lobster-polarion" {
+
+    Generic.Info sw_arch_info_about_sw_arch {
+        description =
+            '''
+            This file contains the software architecture of lobster-polarion. It describes
+
+            - how the software reads the selected work items via the **Polarion SOAP API**
+            - how it writes them as **LOBSTER items**
+            - which software requirements each part of the architecture satisfies
+
+            The tool concept (use cases, id mapping, context diagram) is described in the
+            [tool concept](../../doc/README.md).
+            '''
+    }
+
+    section "Dynamic View" {
+
+        Generic.Info sw_arch_info_dynamic_view {
+            description =
+                '''
+                **Tool run**
+
+                The following diagram shows the interaction of lobster-polarion with its environment during one run.
+                The run is divided into:
+
+                - configuration
+                - Polarion access
+                - conversion
+                '''
+        }
+
+        Generic.PlantUML sw_arch_dynamic_view_diagram {
+            caption = "Dynamic View"
+            file_path = "img/dynamic_view.puml"
+        }
+
+        SwArchSpec sw_arch_configuration {
+            description =
+                '''
+                **Configuration**
+
+                The software reads the configuration file given as program argument. The configuration contains:
+
+                - Polarion server and credentials
+                - project and query
+                - optional baseline revision
+                - work item fields and link roles
+                - LOBSTER item kind
+
+                The software resolves environment variables and validates the configuration before it accesses
+                Polarion.
+                '''
+            verification_criteria =
+                '''
+                Run the software with a valid configuration, with an invalid configuration and with credentials given
+                by environment variables. Check that Polarion is only accessed with a valid configuration.
+                '''
+            satisfies = [
+                SwRequirements.sw_req_config_file,
+                SwRequirements.sw_req_credentials
+            ]
+            valid_status = AbstractRequirements.VALID_STATUS.valid
+        }
+
+        SwArchSpec sw_arch_polarion_access {
+            description =
+                '''
+                **Polarion access**
+
+                The software accesses Polarion via the SOAP API:
+
+                1. Log in with the token or with user and password (`SessionWebService`).
+                2. Query the work items of the configured project matching the query, including the selected fields
+                   and the links (`TrackerWebService`):
+                   - `queryWorkItemsInBaseline` if a baseline revision is configured
+                   - `queryWorkItems` for the current state
+                3. Log out.
+
+                The query returns **all work items in a single response** (no paging).
+                '''
+            verification_criteria =
+                '''
+                Run the software against a Polarion project with and without a baseline revision. Check that exactly the
+                work items of the query are read, with the content at the time of the baseline if configured.
+                '''
+            satisfies = [
+                SwRequirements.sw_req_read_work_items,
+                SwRequirements.sw_req_select_query,
+                SwRequirements.sw_req_select_baseline,
+                SwRequirements.sw_req_credentials,
+                SwRequirements.sw_constraint_polarion_soap
+            ]
+            valid_status = AbstractRequirements.VALID_STATUS.valid
+        }
+
+        SwArchSpec sw_arch_completeness_check {
+            description =
+                '''
+                **Completeness check**
+
+                - Before the query the software requests the number of work items matching the query
+                  (`getWorkItemsCount`).
+                - After the query it compares this number with the number of returned work items.
+                - If they differ, the software reports the cause, terminates with a **failure exit code** and creates
+                  **no output file**.
+                '''
+            verification_criteria =
+                '''
+                Simulate a query result with fewer work items than counted. Check the error message, the failure exit
+                code and that no output file exists.
+                '''
+            satisfies = [
+                SwRequirements.sw_req_completeness
+            ]
+            valid_status = AbstractRequirements.VALID_STATUS.valid
+            note =
+                '''
+                Open issue: The count request has no baseline revision parameter. Check whether the completeness check
+                works for queries in a baseline.
+                '''
+        }
+
+        SwArchSpec sw_arch_conversion {
+            description =
+                '''
+                **Conversion**
+
+                The software creates one LOBSTER item of the selected kind for every work item:
+
+                - tag: `<project id>:<work item id>`
+                - title, description and the selected fields
+                - references from the links with the selected roles
+                '''
+            verification_criteria =
+                '''
+                Convert work items with different fields and link roles into each LOBSTER item kind. Check the tag, the
+                content and the references of the LOBSTER items.
+                '''
+            satisfies = [
+                SwRequirements.sw_req_item_id,
+                SwRequirements.sw_req_item_content,
+                SwRequirements.sw_req_item_kind,
+                SwRequirements.sw_req_item_references
+            ]
+            valid_status = AbstractRequirements.VALID_STATUS.valid
+        }
+
+        SwArchSpec sw_arch_output {
+            description =
+                '''
+                **Output**
+
+                The software writes all LOBSTER items into the output file given as program argument and signals the
+                result by its **exit code**.
+                '''
+            verification_criteria =
+                '''
+                Run the software successfully and check that `lobster-report` accepts the output file and that the exit
+                code signals success.
+                '''
+            satisfies = [
+                SwRequirements.sw_req_output_lobster,
+                SwRequirements.sw_req_cli
+            ]
+            valid_status = AbstractRequirements.VALID_STATUS.valid
+        }
+    }
+}
