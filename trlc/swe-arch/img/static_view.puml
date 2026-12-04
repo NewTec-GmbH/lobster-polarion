@@ -1,0 +1,80 @@
+@startuml static_view
+skinparam linetype ortho
+
+package "PyPI Libraries" {
+    class bmw-lobster
+    class zeep
+}
+
+note left of "PyPI Libraries"
+    External 3rd party libraries
+    used by lobster_polarion
+end note
+
+package lobster_polarion {
+    class "~__main~__" as main
+
+    note top of main
+        Entry point and
+        argument handling.
+    end note
+
+    class "polarion_to_lobster_converter" as converter
+
+    note top of converter
+        Conversion processor
+    end note
+
+    class "configuration" as config
+
+    note top of config
+        JSON configuration
+        file reader.
+    end note
+
+    class "polarion_client" as client
+
+    note left of client
+        Polarion SOAP API
+        access.
+    end note
+
+    class "work_item_converter" as item_converter
+
+    note top of item_converter
+        Work item to
+        LOBSTER item conversion.
+    end note
+
+    class "write_lobster_common_interchange_format_file" as writer
+
+    note top of writer
+        Lobster interchange
+        format output
+        file writer.
+    end note
+}
+
+package Utilities {
+    class Version
+    class ret
+
+    Version .d[hidden].> ret
+}
+
+note top of Utilities
+    Helper functions used
+    across lobster_polarion.
+end note
+
+main .d.> converter
+converter .d.> config
+converter .d.> client
+converter .d.> item_converter
+converter .d.> writer
+
+client .d.> zeep
+item_converter .d.> "bmw-lobster"
+writer .d.> "bmw-lobster"
+
+@enduml
