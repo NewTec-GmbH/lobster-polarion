@@ -1,0 +1,295 @@
+package SwArchitecture
+import SwRequirements
+import Generic
+
+section "lobster-polarion" {
+
+    Generic.Info sw_arch_info_about_sw_arch {
+        description =
+            '''
+            This file contains the software architecture of lobster-polarion. It describes
+
+            - how the software reads the selected work items via the **Polarion SOAP API**
+            - how it writes them as **LOBSTER items**
+            - which software requirements each part of the architecture satisfies
+
+            The tool concept (use cases, id mapping, context diagram) is described in the
+            [tool concept](../../doc/README.md).
+            '''
+    }
+
+    section "General" {
+
+        SwArchSpec sw_arch_python_package {
+            description =
+                '''
+                **Python package**
+
+                lobster-polarion is the Python package `lobster_polarion` with the console application
+                `lobster-polarion`. It
+
+                - runs with Python 3.10 and newer on Windows and Linux
+                - follows the structure of [lobster-doxygen](https://github.com/NewTec-GmbH/lobster-doxygen)
+                - follows the NewTec Coding Guidelines for Python
+                '''
+            verification_criteria =
+                '''
+                - Install with `pip` and call `lobster-polarion` on Windows and Linux with all supported Python versions.
+                - `pylint` reports no findings.
+                '''
+            satisfies = [
+                SwRequirements.sw_constraint_python,
+                SwRequirements.sw_constraint_os,
+                SwRequirements.sw_constraint_like_lobster_doxygen,
+                SwRequirements.sw_constraint_coding_guideline
+            ]
+        }
+
+        SwArchSpec sw_arch_cli_tool {
+            description =
+                '''
+                **Console application**
+
+                lobster-polarion runs without user interaction:
+
+                - input: program arguments and the configuration file
+                - output: the LOBSTER file, messages on the console (`logging` module)
+                - result: the **exit code**
+
+                Passwords and tokens are only passed to the Polarion login and are **never logged**, also not in error
+                messages.
+                '''
+            verification_criteria =
+                '''
+                Run `lobster-polarion` successfully and with errors (e.g. wrong password). Check the exit code and that
+                neither password nor token appear on the console or in the output file.
+                '''
+            satisfies = [
+                SwRequirements.sw_req_cli,
+                SwRequirements.sw_req_credential_protection
+            ]
+        }
+    }
+
+    section "Static View" {
+
+        Generic.Info sw_arch_info_static_view {
+            description =
+                '''
+                **Components**
+
+                The following diagram shows the components (Python modules) of lobster-polarion and their relations:
+
+                - `__main__` handles the program arguments and calls the converter.
+                - `polarion_to_lobster_converter` runs the conversion steps.
+                - The steps are realized by `configuration`, `polarion_client`, `work_item_converter` and the writer.
+                - The utilities `Version` and `ret` are used across the package.
+                - The PyPI libraries `zeep` (SOAP client) and `bmw-lobster` (LOBSTER items and file format) are used.
+                '''
+        }
+
+        Generic.PlantUML sw_arch_static_view_diagram {
+            caption = "Static View"
+            file_path = "img/static_view.puml"
+        }
+    }
+
+    section "Dynamic View" {
+
+        Generic.Info sw_arch_info_dynamic_view {
+            description =
+                '''
+                **Tool run**
+
+                The following diagram shows the interaction of lobster-polarion with its environment during one run.
+                The run is divided into:
+
+                - configuration
+                - Polarion access
+                - conversion
+                '''
+        }
+
+        Generic.PlantUML sw_arch_dynamic_view_diagram {
+            caption = "Dynamic View"
+            file_path = "img/dynamic_view.puml"
+        }
+    }
+
+    section "Components" {
+
+        SwArchSpec sw_arch_comp_main {
+            description =
+                '''
+                **Main component** (`__main__.py`, `version.py`, `ret.py`)
+
+                The main component is the application entry point. It
+
+                - parses the program arguments (configuration file, output file) with `argparse`
+                - shows the help (`-h`, `--help`) and the version (`-v`, `--version`)
+                - sets up the logging
+                - calls `polarion_to_lobster_converter`
+                - maps the result to the exit code (`ret.py`)
+                '''
+            verification_criteria =
+                '''
+                Call `lobster-polarion` with `--help`, `--version`, valid and invalid arguments. Check the console output
+                and the exit code.
+                '''
+            satisfies = [
+                SwRequirements.sw_req_cli,
+                SwRequirements.sw_req_help,
+                SwRequirements.sw_req_version
+            ]
+        }
+
+        SwArchSpec sw_arch_comp_converter {
+            description =
+                '''
+                **Converter component** (`polarion_to_lobster_converter.py`)
+
+                The converter runs the conversion steps in this order:
+
+                1. Read and validate the configuration (`configuration`).
+                2. Read the work items from Polarion (`polarion_client`).
+                3. Check the completeness and that at least one work item is selected.
+                4. Convert the work items into LOBSTER items (`work_item_converter`).
+                5. Write the LOBSTER file (`write_lobster_common_interchange_format_file`).
+
+                **Completeness check** (step 3):
+
+                - Before the query, `polarion_client` requests the number of work items matching the query.
+                - After the query, the converter compares this number with the number of returned work items.
+
+                If a step fails, the converter stops, reports the cause and returns an error, which results in a
+                **failure exit code**. The output file is only written in step 5, so **no output file** is created in
+                case of an error.
+                '''
+            verification_criteria =
+                '''
+                Run the conversion with valid data, with an empty selection and with a query result with fewer work
+                items than counted. Check the error messages, the failure exit code and that no output file exists in
+                the error cases.
+                '''
+            satisfies = [
+                SwRequirements.sw_req_cli,
+                SwRequirements.sw_req_completeness,
+                SwRequirements.sw_req_empty_selection
+            ]
+            note =
+                '''
+                Open issue: The count request has no baseline revision parameter. Check whether the completeness check
+                works for queries in a baseline.
+                '''
+        }
+
+        SwArchSpec sw_arch_comp_configuration {
+            description =
+                '''
+                **Configuration component** (`configuration.py`)
+
+                The configuration component reads the JSON configuration file given as program argument. The
+                configuration contains:
+
+                - Polarion server and credentials
+                - project and query
+                - optional baseline revision
+                - work item fields and link roles
+                - LOBSTER item kind
+
+                It resolves environment variables and validates the configuration **before** Polarion is accessed. It
+                provides the settings to the other components.
+                '''
+            verification_criteria =
+                '''
+                Read a valid configuration, an invalid configuration and a configuration with credentials given by
+                environment variables. Check the provided settings, the error messages and that Polarion is only
+                accessed with a valid configuration.
+                '''
+            satisfies = [
+                SwRequirements.sw_req_config_file,
+                SwRequirements.sw_req_credentials
+            ]
+        }
+
+        SwArchSpec sw_arch_comp_polarion_client {
+            description =
+                '''
+                **Polarion client component** (`polarion_client.py`)
+
+                The Polarion client encapsulates the Polarion SOAP API, using the `zeep` library. It is the **only**
+                component that accesses Polarion:
+
+                1. Log in with the token or with user and password (`SessionWebService`).
+                2. Count the work items of the configured project matching the query (`getWorkItemsCount`).
+                3. Query these work items, including the selected fields and the links (`TrackerWebService`):
+                   - `queryWorkItemsInBaseline` if a baseline revision is configured
+                   - `queryWorkItems` for the current state
+                4. Log out.
+
+                The query returns **all work items in a single response** (no paging).
+                '''
+            verification_criteria =
+                '''
+                Access a Polarion test project with token and with user and password, with and without a baseline
+                revision. Check that exactly the work items of the query are read, with the content at the time of the
+                baseline if configured.
+                '''
+            satisfies = [
+                SwRequirements.sw_req_read_work_items,
+                SwRequirements.sw_req_select_query,
+                SwRequirements.sw_req_select_baseline,
+                SwRequirements.sw_req_credentials,
+                SwRequirements.sw_constraint_polarion_soap
+            ]
+            note =
+                '''
+                The SOAP flow and `zeep` were verified with a proof of concept against a Polarion server.
+                '''
+        }
+
+        SwArchSpec sw_arch_comp_work_item_converter {
+            description =
+                '''
+                **Work item converter component** (`work_item_converter.py`)
+
+                The work item converter creates one LOBSTER item of the selected kind (`bmw-lobster`) for every work
+                item:
+
+                - tag: `<project id>:<work item id>`
+                - title, description and the selected fields
+                - references from the links with the selected roles
+                '''
+            verification_criteria =
+                '''
+                Convert work items with different fields and link roles into each LOBSTER item kind. Check the tag, the
+                content and the references of the LOBSTER items.
+                '''
+            satisfies = [
+                SwRequirements.sw_req_item_id,
+                SwRequirements.sw_req_item_content,
+                SwRequirements.sw_req_item_kind,
+                SwRequirements.sw_req_item_references,
+                SwRequirements.sw_constraint_lobster
+            ]
+        }
+
+        SwArchSpec sw_arch_comp_writer {
+            description =
+                '''
+                **Writer component** (`write_lobster_common_interchange_format_file.py`)
+
+                The writer writes all LOBSTER items into the output file given as program argument, in the LOBSTER
+                common interchange format using `bmw-lobster` 1.0.
+                '''
+            verification_criteria =
+                '''
+                Write LOBSTER items and check that `lobster-report` accepts the output file.
+                '''
+            satisfies = [
+                SwRequirements.sw_req_output_lobster,
+                SwRequirements.sw_constraint_lobster
+            ]
+        }
+    }
+}

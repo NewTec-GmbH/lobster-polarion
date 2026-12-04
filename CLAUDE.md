@@ -25,8 +25,8 @@ The tool is developed strictly according to the V-model and every work result is
 | Code                    | `src/lobster_polarion`                   | `# lobster-trace: SwRequirements.<id>`                                               |
 | Test code               | `tests`                                  | `# lobster-trace: SwTests.<id>` + `record_property("lobster-trace", "SwTests.<id>")` |
 
-The tracing policy will be defined in `tools/traceReport/lobster-report-sw-req.conf` (not yet present, added together with
-the SW requirements). Do not remove trace comments when modifying traced functions. Do not annotate a class *and* its methods — lobster-python ignores the method traces then.
+The tracing policy is defined in the `trace` section of `trlcdoc.yaml` (levels, `requires`, `trace_to`); `trlcdoc`
+creates the tracing report from it. Do not remove trace comments when modifying traced functions. Do not annotate a class *and* its methods — lobster-python ignores the method traces then.
 
 ## Development Setup
 
@@ -81,6 +81,15 @@ See the `/python-coding-standard` skill for the full workflow and file template.
 
 TRLC (Treat Requirements Like Code) is the DSL used for requirement definitions (`.rsl`) and instances (`.trlc`).
 Type definitions live in `trlc/model/`; requirement objects live in the further `trlc/` sub-folders.
+
+Write `description`, `verification_criteria` and `note` texts in Markdown, they are rendered as Markdown in the
+documentation. Otherwise the converted documentation contains long text blocks:
+
+- Start a longer description with a **bold** short title.
+- Use lists for enumerations, steps (numbered) and alternatives instead of long sentences.
+- Use backticks for code elements: file names, commands, options, API methods, TRLC record names.
+- Use **bold** for important terms and results, sparingly.
+- Example: [trlc-doc swe-arch.trlc](https://github.com/nhjschulz/trlc-doc/blob/main/trlc/swe-arch/swe-arch.trlc).
 
 See the `/trlc` skill for the full language reference and syntax rules.
 

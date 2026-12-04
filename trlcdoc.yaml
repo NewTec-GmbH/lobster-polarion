@@ -30,14 +30,61 @@ documents:
     type: markdown
     source: README.md
 
+  - id: sw_requirements
+    title: Software Requirements
+    type: trlc
+    source: trlc/swe-req
+    pytrlcconverter:
+      converter:
+        rst: builtin:req2rst.py
+        markdown: builtin:req2markdown.py
+      translation: builtin:translation.json
+      render_cfg: builtin:renderCfg.json
+
+  - id: sw_architecture
+    title: Software Architecture
+    type: trlc
+    source: trlc/swe-arch
+    include: [sw_requirements]
+    pytrlcconverter:
+      converter:
+        rst: builtin:req2rst.py
+        markdown: builtin:req2markdown.py
+      translation: builtin:translation.json
+      render_cfg: builtin:renderCfg.json
+
   - id: sw_detail_design
     type: rst
     source: doc/sphinx/sw_detail_design.rst
+
+  - id: sw_tracing_report
+    title: Software Tracing Report
+    type: trace_report
 
   - id: license_include
     title: License information
     type: text
     source: LICENSE
+
+trace:
+  namespace: req
+  markdown: true
+  levels:
+    - name: SW Requirement
+      document: sw_requirements
+      record_type: SwRequirements.SwReq
+      requires: [SW Architecture]
+
+    - name: SW Constraint
+      document: sw_requirements
+      record_type: SwRequirements.SwConstraint
+      requires: [SW Architecture]
+
+    - name: SW Architecture
+      document: sw_architecture
+      record_type: SwArchitecture.SwArchSpec
+      tags: [satisfies]
+      trace_to: [SW Requirement, SW Constraint]
 
 html:
   theme: sphinx_rtd_theme
