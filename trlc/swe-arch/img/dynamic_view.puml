@@ -19,7 +19,7 @@ user -> tool ++ : call with program arguments\n(configuration file, output file)
     == Configuration ==
 
     tool -> config ++ : read configuration
-    tool <-- config -- : server, credentials, project, query,\nbaseline revision, fields, link roles, LOBSTER item kind
+    tool <-- config -- : server, credentials, project, work item export query,\nbaseline revision, fields, link roles, LOBSTER item kind
 
     tool -> tool : resolve environment variables\nand validate configuration
 
@@ -28,31 +28,35 @@ user -> tool ++ : call with program arguments\n(configuration file, output file)
     tool -> polarion ++ : log in (token or user and password)
     tool <-- polarion -- : session
 
-    tool -> polarion ++ : count work items\n(project and query)
+    tool -> polarion ++ : count work items\n(work item export query)
     tool <-- polarion -- : number of work items
 
     alt baseline configured
-        tool -> polarion ++ : query work items in baseline\n(project and query, baseline revision, fields)
+        tool -> polarion ++ : query work items in baseline\n(work item export query, baseline revision, fields)
         tool <-- polarion -- : all work items with fields and links
     else current state
-        tool -> polarion ++ : query work items\n(project and query, fields)
+        tool -> polarion ++ : query work items\n(work item export query, fields)
         tool <-- polarion -- : all work items with fields and links
     end
-
-    tool -> tool : check completeness\n(number of work items = count)
 
     tool -> polarion ++ : log out
     tool <-- polarion --
 
-    == Conversion ==
+    == Verification ==
 
-    break Error handling
+    tool -> tool : check completeness\n(number of work items = count)
+
+    break number of work items differs from count
         user <-- tool : error, failure exit code
     end
+
+    == Conversion ==
 
     loop every work item
         tool -> tool : create LOBSTER item of the selected kind\n(tag <project id>:<work item id>, title, description,\nselected fields, refs from links with selected roles)
     end
+
+    == Output ==
 
     tool -> output ++ : write LOBSTER items into output file
     tool <-- output --

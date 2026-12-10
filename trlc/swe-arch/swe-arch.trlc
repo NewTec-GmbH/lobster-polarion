@@ -13,9 +13,6 @@ section "lobster-polarion" {
             - how the software reads the selected work items via the **Polarion SOAP API**
             - how it writes them as **LOBSTER items**
             - which software requirements each part of the architecture satisfies
-
-            The tool concept (use cases, id mapping, context diagram) is described in the
-            [tool concept](../../doc/README.md).
             '''
     }
 
@@ -31,7 +28,9 @@ section "lobster-polarion" {
 
                 - configuration
                 - Polarion access
+                - verification
                 - conversion
+                - output
                 '''
         }
 
@@ -48,7 +47,7 @@ section "lobster-polarion" {
                 The software reads the configuration file given as program argument. The configuration contains:
 
                 - Polarion server and credentials
-                - project and query
+                - project and work item export query
                 - optional baseline revision
                 - work item fields and link roles
                 - LOBSTER item kind
@@ -76,18 +75,18 @@ section "lobster-polarion" {
                 The software accesses Polarion via the SOAP API:
 
                 1. Log in with the token or with user and password (`SessionWebService`).
-                2. Query the work items of the configured project matching the query, including the selected fields
-                   and the links (`TrackerWebService`):
+                2. Execute the work item export query with the selected fields and links (`TrackerWebService`):
                    - `queryWorkItemsInBaseline` if a baseline revision is configured
                    - `queryWorkItems` for the current state
                 3. Log out.
 
-                The query returns **all work items in a single response** (no paging).
+                The work item export query returns **all work items in a single response** (no paging).
                 '''
             verification_criteria =
                 '''
                 Run the software against a Polarion project with and without a baseline revision. Check that exactly the
-                work items of the query are read, with the content at the time of the baseline if configured.
+                work items of the work item export query are read, with the content at the time of the baseline if
+                configured.
                 '''
             satisfies = [
                 SwRequirements.sw_req_read_work_items,
@@ -104,16 +103,19 @@ section "lobster-polarion" {
                 '''
                 **Completeness check**
 
-                - Before the query the software requests the number of work items matching the query
-                  (`getWorkItemsCount`).
-                - After the query it compares this number with the number of returned work items.
-                - If they differ, the software reports the cause, terminates with a **failure exit code** and creates
-                  **no output file**.
+                This check ensures that the work item export query delivered the expected number of matching work items.
+
+                1. Request the number of work items matching the work item export query (`getWorkItemsCount`).
+                2. Execute the work item export query and store the returned work items.
+                3. Compare the number of returned work items with the number of matching work items.
+                4. If they differ, report the cause, terminate with a **failure exit code** and create **no output file**.
                 '''
             verification_criteria =
                 '''
-                Simulate a query result with fewer work items than counted. Check the error message, the failure exit
-                code and that no output file exists.
+                1. Simulate a result of the work item export query with **fewer** work items than counted.
+                2. Simulate a result of the work item export query with **more** work items than counted.
+
+                In both cases, check the error message, the failure exit code and that no output file exists.
                 '''
             satisfies = [
                 SwRequirements.sw_req_completeness
