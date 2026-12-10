@@ -52,9 +52,9 @@ pytest tests
 pytest tests/test_cli.py::test_tc_help
 ```
 
-The documentation build (`tools/`, TRLC -> RST, test report, LOBSTER tracing report, Sphinx) and the CI workflows
-(`.github/workflows`) are not yet part of the repository. They are added once the further levels (swe-req, swe-arch,
-swe-test, src, tests) exist.
+The documentation (TRLC -> RST, LOBSTER tracing report, Sphinx) is built with `trlcdoc` as configured in
+`trlcdoc.yaml`. The CI workflow `.github/workflows/test.yml` runs `pylint`, `pytest` (once tests exist) and the
+documentation build on every pull request and on pushes to `main` and `develop`.
 
 ## Concept Reference
 

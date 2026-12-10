@@ -1,0 +1,120 @@
+name: Tests
+
+# Pull requests are tested on every update. Pushes are tested only on the protected
+# branches, which receive the merged pull requests; a push to a pull request branch
+# would otherwise run the same tests a second time. Other branches can be tested
+# with a manual run.
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  lint:
+    name: pylint
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.14"
+          cache: pip
+
+      - name: Install lobster-polarion with development dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e .[dev]
+
+      # The tests folder is linted as soon as it exists.
+      - name: Run pylint
+        run: |
+          paths="src/lobster_polarion"
+          if [ -d tests ]; then paths="$paths tests"; fi
+          pylint --rcfile=.pylintrc $paths
+
+  test:
+    name: pytest (${{ matrix.os }}, Python ${{ matrix.python-version }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      # Python compatibility doesn't depend on the OS: every supported version runs on Linux,
+      # the slower Windows and macOS runners test the newest version only.
+      matrix:
+        os: [ubuntu-latest]
+        python-version: ["3.10", "3.11", "3.12", "3.13", "3.14"]
+        include:
+          - os: windows-latest
+            python-version: "3.14"
+          - os: macos-latest
+            python-version: "3.14"
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python ${{ matrix.python-version }}
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: pip
+
+      - name: Install lobster-polarion with development dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e .[dev]
+
+      # Smoke test: the console application can be installed and started.
+      - name: Run lobster-polarion
+        run: lobster-polarion
+
+      # pytest exits with an error if no tests exist, so it runs as soon as there are tests.
+      - name: Run tests
+        if: hashFiles('tests/**/*.py') != ''
+        run: pytest -v --cov=lobster_polarion --cov-report=term
+
+  docs:
+    name: documentation
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.14"
+          cache: pip
+
+      # PlantUML needs a Java runtime to render the diagrams.
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      # trlcdoc downloads the PlantUML jar of the version configured in trlcdoc.yaml once.
+      - name: Cache PlantUML
+        uses: actions/cache@v4
+        with:
+          path: build/trlcdoc/plantuml
+          key: plantuml-${{ hashFiles('trlcdoc.yaml') }}
+
+      # Graphviz is needed by the PlantUML diagrams and the tracing report.
+      - name: Install Graphviz
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends graphviz
+
+      - name: Install lobster-polarion with development dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e .[dev]
+
+      # Builds the documentation, which includes the TRLC syntax check and the tracing report.
+      - name: Build documentation
+        run: trlcdoc
