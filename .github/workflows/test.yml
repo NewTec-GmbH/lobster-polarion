@@ -19,10 +19,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Set up Python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v7
         with:
           python-version: "3.14"
           cache: pip
@@ -57,10 +57,10 @@ jobs:
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Set up Python ${{ matrix.python-version }}
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v7
         with:
           python-version: ${{ matrix.python-version }}
           cache: pip
@@ -84,24 +84,24 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Set up Python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v7
         with:
           python-version: "3.14"
           cache: pip
 
       # PlantUML needs a Java runtime to render the diagrams.
       - name: Set up Java
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: "21"
 
       # trlcdoc downloads the PlantUML jar of the version configured in trlcdoc.yaml once.
       - name: Cache PlantUML
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: build/trlcdoc/plantuml
           key: plantuml-${{ hashFiles('trlcdoc.yaml') }}
@@ -115,6 +115,10 @@ jobs:
           python -m pip install --upgrade pip
           pip install -e .[dev]
 
-      # Builds the documentation, which includes the TRLC syntax check and the tracing report.
+      # Checks the TRLC model and the requirement files incl. the checks of the .rsl files.
+      - name: Check TRLC
+        run: trlc --verify trlc
+
+      # Builds the documentation incl. the tracing report.
       - name: Build documentation
         run: trlcdoc
