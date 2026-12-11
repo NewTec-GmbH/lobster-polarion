@@ -296,7 +296,7 @@ section "lobster-polarion" {
         SwConstraint sw_constraint_python {
             description =
                 '''
-                The software shall be implemented in Python and support Python 3.11 and newer.
+                The software shall be implemented in Python and support Python 3.10 and newer.
                 '''
             valid_status = AbstractRequirements.VALID_STATUS.valid
         }
