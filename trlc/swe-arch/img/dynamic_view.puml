@@ -28,18 +28,21 @@ user -> tool ++ : call with program arguments\n(configuration file, output file)
     tool -> polarion ++ : log in (token or user and password)
     tool <-- polarion -- : session
 
-    tool -> polarion ++ : count work items\n(work item export query)
-    tool <-- polarion -- : number of work items
-
     alt baseline configured
+        tool -> polarion ++ : query work item URIs in baseline\n(work item export query, baseline revision)
+        tool <-- polarion -- : number of work items
+
         tool -> polarion ++ : query work items in baseline\n(work item export query, baseline revision, fields)
         tool <-- polarion -- : all work items with fields and links
     else current state
+        tool -> polarion ++ : count work items\n(work item export query)
+        tool <-- polarion -- : number of work items
+
         tool -> polarion ++ : query work items\n(work item export query, fields)
         tool <-- polarion -- : all work items with fields and links
     end
 
-    tool -> polarion ++ : log out
+    tool -> polarion ++ : log out (end session)
     tool <-- polarion --
 
     == Verification ==
