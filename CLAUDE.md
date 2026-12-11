@@ -82,6 +82,15 @@ See the `/python-coding-standard` skill for the full workflow and file template.
 TRLC (Treat Requirements Like Code) is the DSL used for requirement definitions (`.rsl`) and instances (`.trlc`).
 Type definitions live in `trlc/model/`; requirement objects live in the further `trlc/` sub-folders.
 
+Write `description`, `verification_criteria` and `note` texts in Markdown, they are rendered as Markdown in the
+documentation. Otherwise the converted documentation contains long text blocks:
+
+- Start a longer description with a **bold** short title.
+- Use lists for enumerations, steps (numbered) and alternatives instead of long sentences.
+- Use backticks for code elements: file names, commands, options, API methods, TRLC record names.
+- Use **bold** for important terms and results, sparingly.
+- Example: [trlc-doc swe-arch.trlc](https://github.com/nhjschulz/trlc-doc/blob/main/trlc/swe-arch/swe-arch.trlc).
+
 See the `/trlc` skill for the full language reference and syntax rules.
 
 ## Commits
