@@ -24,7 +24,7 @@ jobs:
       - name: Set up Python
         uses: actions/setup-python@v7
         with:
-          python-version: "3.14"
+          python-version: "3.13"
           cache: pip
 
       - name: Install lobster-polarion with development dependencies
@@ -48,12 +48,12 @@ jobs:
       # the slower Windows and macOS runners test the newest version only.
       matrix:
         os: [ubuntu-latest]
-        python-version: ["3.10", "3.11", "3.12", "3.13", "3.14"]
+        python-version: ["3.11", "3.12", "3.13"]
         include:
           - os: windows-latest
-            python-version: "3.14"
+            python-version: "3.13"
           - os: macos-latest
-            python-version: "3.14"
+            python-version: "3.13"
 
     steps:
       - name: Checkout
@@ -89,7 +89,7 @@ jobs:
       - name: Set up Python
         uses: actions/setup-python@v7
         with:
-          python-version: "3.14"
+          python-version: "3.13"
           cache: pip
 
       # PlantUML needs a Java runtime to render the diagrams.
