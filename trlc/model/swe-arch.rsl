@@ -1,8 +1,9 @@
 package SwArchitecture
 import AbstractRequirements
+import AbstractSwArch
 
 // Software Architecture Specification
-type SwArchSpec extends AbstractRequirements.Requirement {
+type SwArchSpec extends AbstractSwArch.SwArchItem {
     verification_criteria   String
     // SW requirements or SW constraints satisfied by this architecture specification.
     satisfies               AbstractRequirements.Requirement [1 .. *]

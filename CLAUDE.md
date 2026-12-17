@@ -25,8 +25,8 @@ The tool is developed strictly according to the V-model and every work result is
 | Code                    | `src/lobster_polarion`                   | `# lobster-trace: SwRequirements.<id>`                                               |
 | Test code               | `tests`                                  | `# lobster-trace: SwTests.<id>` + `record_property("lobster-trace", "SwTests.<id>")` |
 
-The tracing policy will be defined in `tools/traceReport/lobster-report-sw-req.conf` (not yet present, added together with
-the SW requirements). Do not remove trace comments when modifying traced functions. Do not annotate a class *and* its methods — lobster-python ignores the method traces then.
+The tracing policy is defined in the `trace` section of `trlcdoc.yaml` (levels, `requires`, `trace_to`); `trlcdoc`
+creates the tracing report from it. Do not remove trace comments when modifying traced functions. Do not annotate a class *and* its methods — lobster-python ignores the method traces then.
 
 ## Development Setup
 
