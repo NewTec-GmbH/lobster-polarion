@@ -99,13 +99,6 @@ jobs:
           distribution: temurin
           java-version: "21"
 
-      # trlcdoc downloads the PlantUML jar of the version configured in trlcdoc.yaml once.
-      - name: Cache PlantUML
-        uses: actions/cache@v6
-        with:
-          path: build/trlcdoc/plantuml
-          key: plantuml-${{ hashFiles('trlcdoc.yaml') }}
-
       # Graphviz is needed by the PlantUML diagrams and the tracing report.
       - name: Install Graphviz
         run: sudo apt-get update && sudo apt-get install -y --no-install-recommends graphviz
