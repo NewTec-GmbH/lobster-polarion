@@ -69,7 +69,6 @@ Used 3rd party libraries which are not part of the standard Python package:
 
 | Library                                                            | Description                                        | License  |
 | ------------------------------------------------------------------ | -------------------------------------------------- | -------- |
-| [toml](https://github.com/uiri/toml)                               | Parsing [TOML](https://en.wikipedia.org/wiki/TOML) | MIT      |
 | [bmw-lobster](https://github.com/bmw-software-engineering/lobster) | LOBSTER common interchange format and tooling      | AGPL-3.0 |
 
 ---
