@@ -57,9 +57,9 @@ package lobster_polarion {
 
 package Utilities {
     class Version
-    class ret
+    class Ret
 
-    Version .d[hidden].> ret
+    Version .d[hidden].> Ret
 }
 
 note top of Utilities

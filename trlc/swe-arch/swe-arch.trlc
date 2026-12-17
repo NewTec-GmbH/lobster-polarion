@@ -25,7 +25,7 @@ section "lobster-polarion" {
                 lobster-polarion is the Python package `lobster_polarion` with the console application
                 `lobster-polarion`. It
 
-                - runs with Python 3.10 and newer on Windows and Linux
+                - runs with Python 3.11 and newer on Windows and Linux
                 - follows the structure of [lobster-doxygen](https://github.com/NewTec-GmbH/lobster-doxygen)
                 - follows the NewTec Coding Guidelines for Python
                 '''
@@ -80,7 +80,7 @@ section "lobster-polarion" {
                 - `__main__` handles the program arguments and calls the converter.
                 - `polarion_to_lobster_converter` runs the conversion steps.
                 - The steps are realized by `configuration`, `polarion_client`, `work_item_converter` and the writer.
-                - The utilities `Version` and `ret` are used across the package.
+                - The utilities `Version` and `Ret` are used across the package.
                 - The PyPI libraries `zeep` (SOAP client) and `bmw-lobster` (LOBSTER items and file format) are used.
                 '''
         }
@@ -102,7 +102,7 @@ section "lobster-polarion" {
 
                 - parses the program arguments (configuration file, output file) with `argparse`
                 - shows the help (`-h`, `--help`) and the version (`-v`, `--version`)
-                - sets up the logging
+                - sets up the logging, the `zeep` logger never logs on DEBUG level
                 - calls `polarion_to_lobster_converter`
                 - maps the result to the exit code (`ret.py`)
                 '''
@@ -114,7 +114,8 @@ section "lobster-polarion" {
             satisfies = [
                 SwRequirements.sw_req_cli,
                 SwRequirements.sw_req_help,
-                SwRequirements.sw_req_version
+                SwRequirements.sw_req_version,
+                SwRequirements.sw_req_credential_protection
             ]
         }
 
@@ -154,15 +155,18 @@ section "lobster-polarion" {
                 **Configuration component** (`configuration.py`)
 
                 The configuration component reads and validates the configuration file (see `sw_arch_configuration`)
-                and provides the settings to the other components.
+                and provides the settings to the other components. It holds the password and the token and **never
+                outputs them**, also not in error messages or in the string representation of the configuration.
                 '''
             verification_criteria =
                 '''
-                Read valid and invalid configuration files. Check the provided settings and the error messages.
+                Read valid and invalid configuration files. Check the provided settings and the error messages, and that
+                neither password nor token appear in the error messages and in the string representation.
                 '''
             satisfies = [
                 SwRequirements.sw_req_config_file,
-                SwRequirements.sw_req_credentials
+                SwRequirements.sw_req_credentials,
+                SwRequirements.sw_req_credential_protection
             ]
         }
 
@@ -174,17 +178,22 @@ section "lobster-polarion" {
                 The Polarion client encapsulates the Polarion SOAP API, using the `zeep` library. It is the **only**
                 component that accesses Polarion. It realizes the Polarion access (see `sw_arch_polarion_access`) and
                 requests the number of work items for the completeness check (see `sw_arch_completeness_check`).
+
+                It is the **only** component which uses the password and the token: it passes them only to the login
+                and never logs the SOAP requests, as they contain the credentials.
                 '''
             verification_criteria =
                 '''
                 Access Polarion with token and with user and password, with and without a baseline revision. Check the
-                SOAP requests and the returned work items.
+                SOAP requests and the returned work items. Check that neither password nor token appear in the log,
+                also with the most detailed logging.
                 '''
             satisfies = [
                 SwRequirements.sw_req_read_work_items,
                 SwRequirements.sw_req_select_query,
                 SwRequirements.sw_req_select_baseline,
                 SwRequirements.sw_req_credentials,
+                SwRequirements.sw_req_credential_protection,
                 SwRequirements.sw_constraint_polarion_soap
             ]
             note =
